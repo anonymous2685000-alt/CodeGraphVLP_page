@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Anonymous project page for CodeGraphVLP, a framework for non-Markovian vision-language-action manipulation using persistent semantic-graph state and a code-based planner."
+    />
+    <meta name="author" content="Anonymous Authors" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      property="og:title"
+      content="CodeGraphVLP: Code-as-Planner Meets Semantic-Graph State"
+    />
+    <meta
+      property="og:description"
+      content="Persistent task state and efficient programmatic planning for non-Markovian VLA manipulation."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="assets/figures/teaser.webp" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <title>CodeGraphVLP | Anonymous Project Page</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+
+    <header class="paper-header">
+      <h1>
+        CodeGraphVLP: Code-as-Planner Meets Semantic-Graph State for
+        Non-Markovian Vision-Language-Action Models
+      </h1>
+      <p class="authors">Anonymous Authors</p>
+      <p class="venue">Under double-anonymous review</p>
+      <nav class="paper-links" aria-label="Project links">
+        <a href="#approach">Approach</a>
+        <a href="#qualitative-results">Qualitative Results</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="tldr" aria-labelledby="tldr-heading">
+        <h2 id="tldr-heading">TL;DR</h2>
+        <ul>
+          <li>
+            <strong>Problem:</strong> Long-horizon VLA policies fail when the
+            current observation does not reveal task progress and visible
+            distractors compete for grounding.
+          </li>
+          <li>
+            <strong>Idea:</strong> CodeGraphVLP combines a persistent semantic
+            graph with a task-specific executable planner that checks progress,
+            selects the next subtask, and focuses the VLA on relevant objects.
+          </li>
+          <li>
+            <strong>Results:</strong> Across four real-world tasks, CodeGraphVLP
+            reaches 88.8% average success while retaining a moderate online
+            footprint of 0.33 seconds per call and 9.7 GB of GPU memory.
+          </li>
+        </ul>
+      </section>
+
+      <figure class="lead-figure">
+        <a
+          href="assets/figures/teaser.webp"
+          aria-label="Open the architecture comparison at full resolution"
+        >
+          <img
+            src="assets/figures/teaser.webp"
+            alt="Comparison of memory-augmented VLA, hierarchical VLM-VLA, and CodeGraphVLP architectures."
+            width="2200"
+            height="825"
+          />
+        </a>
+      </figure>
+
+      <section id="abstract">
+        <h2>Abstract</h2>
+        <div class="prose text-justify">
+          <p>
+            Vision-Language-Action (VLA) models have enabled generalist
+            manipulation, but most are deployed as short-horizon policies that
+            assume the latest observation is sufficient for action reasoning.
+            This breaks in non-Markovian long-horizon tasks, where critical
+            evidence may be observed only in earlier steps or become ambiguous
+            under visual distractors.
+          </p>
+          <p>
+            We present CodeGraphVLP, a hierarchical framework that combines a
+            persistent semantic graph, an executable code-based planner, and
+            progress-guided visual-textual prompting. The graph maintains and
+            updates task-relevant entities and relations over time, while a
+            synthesized Code-as-Planner queries the graph to check progress and
+            select the next subtask and its relevant objects. These outputs form
+            prompts comprising distractor-suppressed observations and subtask
+            language cues for the VLA executor.
+          </p>
+          <p>
+            Across real-world long-horizon tasks that require memory of object
+            locations and task progress under visual distractors, CodeGraphVLP
+            improves task completion over strong VLA baselines and
+            history-enabled variants while substantially reducing planning
+            latency compared to VLM-in-the-loop planning. Ablations confirm that
+            both structured progress checking and visual masking are critical.
+            Source code will be released upon acceptance.
+          </p>
+        </div>
+      </section>
+
+      <section id="approach">
+        <h2>Approach</h2>
+        <figure class="paper-figure">
+          <a
+            href="assets/figures/architecture.webp"
+            aria-label="Open the CodeGraphVLP architecture at full resolution"
+          >
+            <img
+              src="assets/figures/architecture.webp"
+              alt="Detailed CodeGraphVLP architecture showing graph initialization, online state updates, programmatic planning, visual-textual prompting, and VLA execution."
+              width="2200"
+              height="1075"
+              loading="lazy"
+            />
+          </a>
+        </figure>
+
+        <div class="prose text-justify">
+          <p>
+            CodeGraphVLP initializes a compact semantic graph from synchronized
+            base- and wrist-view observations. Task-relevant entities are
+            segmented, associated across views, and connected by relations such
+            as <em>in</em>, <em>on</em>, and <em>near</em>. The graph persists
+            throughout execution and is updated after every action chunk, while
+            planner memory stores completed subtasks and repeated-event counts.
+          </p>
+          <p>
+            Before evaluation, an LLM synthesizes one task-specific
+            Code-as-Planner from the graph schema and an example initial graph.
+            During each rollout, this program binds instruction-dependent roles,
+            checks progress predicates over the latest graph, and returns the
+            next subtask with its relevant objects. The generated program is
+            reused across all rollouts of the task, avoiding repeated online
+            VLM planning.
+          </p>
+          <p>
+            The relevant objects define a distractor-suppressed visual cue, and
+            the current subtask provides a concise textual cue. Together with
+            proprioception, these progress-guided visual-textual prompts
+            condition the low-level VLA executor.
+          </p>
+        </div>
+      </section>
+
+      <section id="qualitative-results">
+        <h2>Qualitative Results</h2>
+
+        <div class="video-grid">
+          <article class="video-card">
+            <div class="video-title">
+              <div>
+                <p>Transfer stage</p>
+                <h3>Pick-and-Place Twice</h3>
+              </div>
+            </div>
+            <div class="video-frame">
+              <div class="video-column-labels" aria-hidden="true">
+                <span>Original</span><span>Clutter-Free</span>
+              </div>
+              <video
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/thumbs/pick-place.jpg?v=4view"
+                aria-label="Pick-and-Place Twice rollout with original and clutter-free base views on top and wrist views below"
+              >
+                <source
+                  src="assets/media/pick-place.mp4?v=4view"
+                  type="video/mp4"
+                />
+              </video>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-title">
+              <div>
+                <p>Cube insertion stage</p>
+                <h3>Place-and-Stack</h3>
+              </div>
+            </div>
+            <div class="video-frame">
+              <div class="video-column-labels" aria-hidden="true">
+                <span>Original</span><span>Clutter-Free</span>
+              </div>
+              <video
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/thumbs/place-stack.jpg?v=4view"
+                aria-label="Place-and-Stack rollout with original and clutter-free base views on top and wrist views below"
+              >
+                <source
+                  src="assets/media/place-stack.mp4?v=4view"
+                  type="video/mp4"
+                />
+              </video>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-title">
+              <div>
+                <p>Blue-first stage</p>
+                <h3>Swap Cups</h3>
+              </div>
+            </div>
+            <div class="video-frame">
+              <div class="video-column-labels" aria-hidden="true">
+                <span>Original</span><span>Clutter-Free</span>
+              </div>
+              <video
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/thumbs/swap-blue.jpg?v=semantic-labels"
+                aria-label="Blue-first Swap Cups rollout with original and clutter-free base views on top and wrist views below"
+              >
+                <source
+                  src="assets/media/swap-blue.mp4?v=semantic-labels"
+                  type="video/mp4"
+                />
+              </video>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-title">
+              <div>
+                <p>Black-first stage</p>
+                <h3>Swap Cups</h3>
+              </div>
+            </div>
+            <div class="video-frame">
+              <div class="video-column-labels" aria-hidden="true">
+                <span>Original</span><span>Clutter-Free</span>
+              </div>
+              <video
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/thumbs/swap-black.jpg?v=4view"
+                aria-label="Black-first Swap Cups rollout with original and clutter-free base views on top and wrist views below"
+              >
+                <source
+                  src="assets/media/swap-black.mp4?v=4view"
+                  type="video/mp4"
+                />
+              </video>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-title">
+              <div>
+                <p>Counting rollout</p>
+                <h3>Scoop Counting</h3>
+              </div>
+            </div>
+            <div class="video-frame">
+              <div class="video-column-labels" aria-hidden="true">
+                <span>Original</span><span>Clutter-Free</span>
+              </div>
+              <video
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/thumbs/scoop-counting.jpg?v=4view"
+                aria-label="Scoop Counting rollout with original and clutter-free base views on top and wrist views below"
+              >
+                <source
+                  src="assets/media/scoop-counting.mp4?v=4view"
+                  type="video/mp4"
+                />
+              </video>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>Anonymous project page for double-anonymous review.</p>
+      <a href="#content">Back to top</a>
+    </footer>
+  </body>
+</html>
